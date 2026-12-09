@@ -1,0 +1,22 @@
+name: publish
+on:
+  push:
+    tags: ["v*"]
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    # Trusted publishing: PyPI trusts this workflow in this environment, so there is no token.
+    environment: pypi
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+      # Refuse a tag that does not match the version in pyproject.toml.
+      - run: test "v$(uv version --short)" = "$GITHUB_REF_NAME"
+      - run: uv run ruff check
+      - run: uv run ty check
+      - run: uv run pytest
+      - run: uv build
+      - run: uv publish

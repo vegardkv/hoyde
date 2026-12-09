@@ -1,0 +1,71 @@
+[project]
+name = "hoyde"
+version = "0.1.0"
+description = "Heights of mainland Norway on a 10 m grid, from Kartverket's national height model, cached"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "vegardkv" }]
+requires-python = ">=3.12"
+keywords = ["norway", "elevation", "dtm", "height model", "kartverket", "gis"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: GIS",
+    "Typing :: Typed",
+]
+dependencies = [
+    "httpx>=0.29.0",
+    "numpy>=2.5.5",
+    "tifffile>=2026.11.26",
+]
+
+[project.urls]
+Repository = "https://github.com/vegardkv/hoyde"
+Changelog = "https://github.com/vegardkv/hoyde/blob/main/CHANGELOG.md"
+
+[build-system]
+requires = ["uv_build>=0.9.17,<0.10.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+    "ty>=1.3.0",
+]
+# Only for tools/build_norway.py: uv run --group tools tools/build_norway.py
+tools = [
+    "pyproj>=3.8.0",
+    "shapely>=2.2.0",
+]
+
+# TestPyPI, for the dry run before the first release.
+[[tool.uv.index]]
+name = "testpypi"
+url = "https://test.pypi.org/simple/"
+publish-url = "https://test.pypi.org/legacy/"
+explicit = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "PTH", "PLR0913", "PLR2004"]
+
+[tool.ruff.lint.per-file-ignores]
+# Expected values in assertions are the point of a test, not magic numbers.
+"tests/**" = ["PLR2004"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q -m 'not live'"
+markers = ["live: asks Kartverket's real service; run with uv run pytest -m live"]
+
+# tools/ needs the tools group, which CI does not install.
+[[tool.ty.overrides]]
+include = ["tools/**"]
+rules = { import-not-found = "ignore" }

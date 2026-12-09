@@ -1,0 +1,39 @@
+# AGENTS.md
+
+`hoyde`: heights of mainland Norway on a fixed 10 m grid, from Kartverket's
+national height model, cached in 10 km patches. One public function,
+`heights()`. Published on PyPI.
+
+## Rules
+
+- Everything goes through uv: `uv run pytest`, `uv run ruff check`,
+  `uv run ruff format`, `uv run ty check`. Never `pip install`; add a dependency
+  with `uv add`.
+- The only runtime dependencies are numpy, httpx and tifffile. No GDAL, no
+  rasterio: any new runtime dependency needs a strong reason.
+- The public API is what `hoyde/__init__.py` exports; everything else is
+  private. A change to the public API, to what a call returns, or to the cache
+  format is a breaking change: it gets a line in CHANGELOG.md and a minor
+  version bump while the version is 0.x.
+- A change to the encoding, the patch size, the grid or the source bumps the
+  cache format version (`v1` in the cache's path).
+- Fail fast. A patch that cannot be downloaded raises `ServiceError`; never
+  fill in data to hide a failure. The one fallback is a stale patch whose
+  refetch failed.
+- The tests never touch the network, or a disk they did not write. The fake
+  service is in `tests/conftest.py`; `uv run pytest -m live` asks the real one.
+- Reasons live in the code, beside what they explain. What is known about
+  Kartverket's service is in `_wcs.py`'s docstring.
+- Keep it small: no options nobody asked for, and no abstraction but the
+  `Store` interface.
+
+## Releasing
+
+`uv version --bump minor` (or `patch`), a line in CHANGELOG.md, commit, tag
+`v<version>`, push the tag. The publish workflow tests the package, builds it
+and publishes it to PyPI.
+
+## The Norway lists
+
+`uv run --group tools tools/build_norway.py` rebuilds them; run it when a
+kommune boundary at sea moves.
