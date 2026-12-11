@@ -46,6 +46,8 @@ national height model, cached in 10 km patches. One public function,
 
 ## Commits
 
+Commit straight to main, without a branch, unless the user says otherwise.
+
 Imperative style ("Add", not "Added"). A title of at most 50 characters,
 a blank line, then a body wrapped at 70 columns.
 
