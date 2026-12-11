@@ -32,13 +32,17 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "folium>=1.0.0",
+    "plotly>=7.2.0",
+    "pyproj>=3.8.0",
     "pytest>=9.2.0",
     "ruff>=0.17.6",
+    "streamlit>=1.68.0",
+    "streamlit-folium>=0.28.1",
     "ty>=1.3.0",
 ]
 # Only for tools/build_norway.py: uv run --group tools tools/build_norway.py
 tools = [
-    "pyproj>=3.8.0",
     "shapely>=2.2.0",
 ]
 
@@ -65,7 +69,7 @@ testpaths = ["tests"]
 addopts = "-q -m 'not live'"
 markers = ["live: asks Kartverket's real service; run with uv run pytest -m live"]
 
-# tools/ needs the tools group, which CI does not install.
+# build_norway.py needs the tools group, which CI does not install.
 [[tool.ty.overrides]]
-include = ["tools/**"]
+include = ["tools/build_norway.py"]
 rules = { import-not-found = "ignore" }
