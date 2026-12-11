@@ -27,6 +27,28 @@ national height model, cached in 10 km patches. One public function,
 - Keep it small: no options nobody asked for, and no abstraction but the
   `Store` interface.
 
+## Documentation
+
+- Write all documentation concise and direct.
+- README.md is for people: users first, developers second. No implementation
+  details; those belong in the code.
+- Change README.md only when:
+  - it is wrong or outdated,
+  - the user asks you to, or
+  - you think something belongs there and the user confirms it does. Ask
+    first; don't edit.
+- `docs/` is for users who want more detail than README.md without reading the
+  code: what the values mean, how downloads and the cache behave. It describes
+  behaviour, not how the code works.
+- A change in behaviour updates `docs/` in the same commit.
+- README.md links to `docs/` with absolute GitHub URLs, so the links work on
+  PyPI.
+
+## Commits
+
+Imperative style ("Add", not "Added"). A title of at most 50 characters,
+a blank line, then a body wrapped at 70 columns.
+
 ## Releasing
 
 `uv version --bump minor` (or `patch`), a line in CHANGELOG.md, commit, tag
