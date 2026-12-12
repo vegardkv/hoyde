@@ -162,7 +162,9 @@ def _read_answer(patch: Patch, response: httpx.Response) -> NDArray[np.float32]:
             scale = _tag(page, _TIFF_MODEL_PIXEL_SCALE)
             tiepoint = _tag(page, _TIFF_MODEL_TIEPOINT)
             nodata = _tag(page, _TIFF_GDAL_NODATA)
-    except (ValueError, OSError, IndexError, KeyError) as e:  # tifffile's errors are ValueErrors
+    # TiffFileError, which tifffile raises for an answer that is not a TIFF, is a ValueError only
+    # from tifffile 2025.9.20; hoyde allows older versions, so it is named here.
+    except (tifffile.TiffFileError, ValueError, OSError, IndexError, KeyError) as e:
         raise ServiceError(f"patch {patch}: not a readable GeoTIFF: {e}") from e
     if values.shape != (PATCH_CELLS, PATCH_CELLS):
         raise ServiceError(

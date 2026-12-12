@@ -18,3 +18,13 @@ jobs:
       - run: uv run ruff format --check
       - run: uv run ty check
       - run: uv run pytest
+  lowest:
+    # The tests with the lowest version of each dependency that pyproject.toml allows, on
+    # Python 3.12: numpy 2.0 has no wheels for later ones.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        with:
+          python-version: "3.12"
+      - run: uv run --resolution lowest-direct pytest

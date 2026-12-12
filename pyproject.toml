@@ -16,10 +16,12 @@ classifiers = [
     "Topic :: Scientific/Engineering :: GIS",
     "Typing :: Typed",
 ]
+# The lowest versions the tests pass with, on every Python hoyde supports; CI's lowest job runs
+# the tests with them.
 dependencies = [
-    "httpx>=0.29.0",
-    "numpy>=2.5.5",
-    "tifffile>=2026.11.26",
+    "httpx>=0.25.1",  # the first that imports on Python 3.14
+    "numpy>=2.0",
+    "tifffile>=2022.4.22",  # the first with TiffPages.first
 ]
 
 [project.urls]

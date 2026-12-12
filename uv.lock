@@ -270,9 +270,9 @@ tools = [
 
 [package.metadata]
 requires-dist = [
-    { name = "httpx", specifier = ">=0.29.0" },
-    { name = "numpy", specifier = ">=2.5.5" },
-    { name = "tifffile", specifier = ">=2026.11.26" },
+    { name = "httpx", specifier = ">=0.25.1" },
+    { name = "numpy", specifier = ">=2.0" },
+    { name = "tifffile", specifier = ">=2022.4.22" },
 ]
 
 [package.metadata.requires-dev]
