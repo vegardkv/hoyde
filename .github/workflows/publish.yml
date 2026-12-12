@@ -12,7 +12,7 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2
       # Refuse a tag that does not match the version in pyproject.toml.
       - run: test "v$(uv version --short)" = "$GITHUB_REF_NAME"
       - run: uv run ruff check
