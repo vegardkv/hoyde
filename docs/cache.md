@@ -69,6 +69,25 @@ for x in range(-100_000, 400_000, 10_000):
 All of mainland Norway in zone 33 is 5030 patches: 1 to 3.5 hours and about 21 GB to download,
 and about 3 GB on disk. Zone 32 has 3017 patches, zone 35 has 1071.
 
+## In a web server
+
+hoyde asks Kartverket for every patch a call needs that is not in the cache, from the machine it
+runs on. Kartverket asks for no key or registration and publishes no limit on requests, but like
+any service it can throttle or block an address that asks for too much. The cache is what keeps
+a server's traffic down:
+
+- **Pass a `cache_path`.** Without one, every call downloads its patches again, about 4 MB each.
+  With one, each patch is downloaded once, so the traffic grows with the area you serve, not
+  with the number of visitors. A short `max_age` downloads every patch again that often.
+- **Fill the cache in advance**, one patch at a time as above, so that no visitor waits for a
+  download.
+- **Limit concurrency yourself.** A call downloads its patches one after another, but hoyde does
+  not limit how many calls download at once: ten workers on ten uncached areas make ten
+  requests at a time. Two that need the same missing patch both download it.
+
+Each request names hoyde and its version in the `User-Agent` header, with a link to its
+repository. Nothing about your program or its users is sent.
+
 ## Logging
 
 hoyde logs on the `hoyde` logger:

@@ -59,6 +59,10 @@ What is known about the service (the next person to touch it should read this fi
   - hoydedata.no also runs an ArcGIS ImageServer
     (`hoydedata.no/arcgis/rest/services/DTM/ImageServer`). It is unexplored.
 
+- **Access** is open: no key, no registration. GetCapabilities gives `fees` free and
+  `accessConstraints` None, and Kartverket's terms of use say nothing about automated use: no
+  limit on requests, no rule on how a client names itself (December 2026). The answers carry
+  no rate-limit headers. The contact is hoydedata@kartverket.no.
 - **Licence:** CC BY 4.0; credit "© Kartverket".
 - **Prior art:** `elevatr` on PyPI lists Kartverket's 10 m model among its sources. It is
   small, and not a candidate dependency.
@@ -81,7 +85,10 @@ logger = logging.getLogger("hoyde")
 
 URL = "https://wcs.geonorge.no/skwms1/wcs.hoyde-dtm-nhm-{epsg}"
 
-# So that the operator can tell who is asking before deciding to block it.
+# So that the operator can tell who is asking before deciding to block it. It names hoyde, and
+# nothing about the program using hoyde or that program's users: the service asks for no
+# identification (see Access above), and the users' details would be personal data sent to a
+# third party for nothing.
 USER_AGENT = f"hoyde/{version('hoyde')} (+https://github.com/vegardkv/hoyde)"
 
 # A patch takes a second or two, but the service has slow days.
