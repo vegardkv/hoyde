@@ -78,7 +78,7 @@ a server's traffic down:
 
 - **Pass a `cache_path`.** Without one, every call downloads its patches again, about 4 MB each.
   With one, each patch is downloaded once, so the traffic grows with the area you serve, not
-  with the number of visitors. A short `max_age` downloads every patch again that often.
+  with the number of visitors. A short `max_age` downloads each patch it needs again that often.
 - **Fill the cache in advance**, one patch at a time as above, so that no visitor waits for a
   download.
 - **Limit concurrency yourself.** A call downloads its patches one after another, but hoyde does

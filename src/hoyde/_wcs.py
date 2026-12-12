@@ -85,10 +85,8 @@ logger = logging.getLogger("hoyde")
 
 URL = "https://wcs.geonorge.no/skwms1/wcs.hoyde-dtm-nhm-{epsg}"
 
-# So that the operator can tell who is asking before deciding to block it. It names hoyde, and
-# nothing about the program using hoyde or that program's users: the service asks for no
-# identification (see Access above), and the users' details would be personal data sent to a
-# third party for nothing.
+# So that the operator can tell who is asking before deciding to block it. It names hoyde only:
+# the service asks for no identification (see Access above).
 USER_AGENT = f"hoyde/{version('hoyde')} (+https://github.com/vegardkv/hoyde)"
 
 # A patch takes a second or two, but the service has slow days.
