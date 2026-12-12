@@ -12,7 +12,7 @@ national height model, cached in 10 km patches. One public function,
 - The only runtime dependencies are numpy, httpx and tifffile. No GDAL, no
   rasterio: any new runtime dependency needs a strong reason.
 - A runtime dependency's floor is the lowest version the tests pass with, not
-  the latest that `uv add` writes. CI's `lowest` job holds them to it.
+  the latest that `uv add` writes. CI's `lowest` job runs the tests with them.
 - The public API is what `hoyde/__init__.py` exports; everything else is
   private. A change to the public API, to what a call returns, or to the cache
   format is a breaking change: it gets a line in CHANGELOG.md and a minor
