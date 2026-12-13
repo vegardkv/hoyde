@@ -9,8 +9,8 @@ from hoyde._patch import Patch
 
 pytestmark = pytest.mark.live
 
-# The patch around Galdhøpiggen, 2469 m, in zone 33.
-GALDHOPIGGEN = Patch(33, 140_000, 6_850_000)
+# The patch around Galdhøpiggen, 2469 m.
+GALDHOPIGGEN = Patch(140_000, 6_850_000)
 
 
 @pytest.fixture(autouse=True)
@@ -30,8 +30,22 @@ def test_galdhopiggen(tmp_path) -> None:
     np.testing.assert_array_equal(again.values, result.values)
 
 
+@pytest.mark.parametrize(
+    ("x", "y"),
+    [
+        (420_000, 7_290_000),  # the Vefsn valley south of Mosjøen: 0.0 in zone 32's service
+        (658_000, 7_729_000),  # east of Tromsø: 0.0 in zone 35's service
+    ],
+)
+def test_land_the_other_zones_lack_has_heights(x: int, y: int) -> None:
+    """Why hoyde asks zone 33's service alone; see `_wcs`. Both places are land throughout."""
+    values = heights(x - 1000, y - 1000, x + 1000, y + 1000).values
+    assert values.min() > 10.0
+    assert not np.isnan(values).any()
+
+
 def test_overlapping_requests_agree() -> None:
     """The grid is fixed: a request 5 km north-east of a patch agrees with it, cell for cell."""
     patch = _wcs.fetch(GALDHOPIGGEN)
-    shifted = _wcs.fetch(Patch(33, GALDHOPIGGEN.x + 5_000, GALDHOPIGGEN.y + 5_000))
+    shifted = _wcs.fetch(Patch(GALDHOPIGGEN.x + 5_000, GALDHOPIGGEN.y + 5_000))
     np.testing.assert_array_equal(patch[:500, 500:], shifted[500:, :500])

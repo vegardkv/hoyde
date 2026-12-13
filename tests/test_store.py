@@ -8,7 +8,7 @@ import pytest
 from hoyde._patch import PATCH_CELLS, Patch
 from hoyde._store import DirectoryStore, decode, encode, from_decimetres, to_decimetres
 
-PATCH = Patch(33, 160_000, 6_640_000)
+PATCH = Patch(160_000, 6_640_000)
 SHAPE = (PATCH_CELLS, PATCH_CELLS)
 
 
@@ -81,14 +81,14 @@ def test_write_then_read(tmp_path) -> None:
     assert stored is not None
     np.testing.assert_array_equal(stored.values, values)
     assert stored.written.timestamp() == pytest.approx(
-        (tmp_path / "v1" / "25833" / "160_6640.zlib").stat().st_mtime
+        (tmp_path / "v1" / "160_6640.zlib").stat().st_mtime
     )
 
 
 def test_layout(tmp_path) -> None:
-    DirectoryStore(tmp_path).write(Patch(33, -110_000, 6_390_000), np.zeros(SHAPE, np.float32))
+    DirectoryStore(tmp_path).write(Patch(-110_000, 6_390_000), np.zeros(SHAPE, np.float32))
     assert [p.relative_to(tmp_path).as_posix() for p in tmp_path.rglob("*") if p.is_file()] == [
-        "v1/25833/-110_6390.zlib"
+        "v1/-110_6390.zlib"
     ]
 
 

@@ -7,23 +7,19 @@ What the values from `heights()` mean.
 Kartverket's national height model (Nasjonal høydemodell), as a terrain model: the ground,
 without trees or buildings. Kartverket serves it on a 1 m grid; hoyde asks for 10 m.
 
-## Zones
+## Coordinates
 
-Kartverket runs one service per zone. hoyde asks the one for the zone you pass, so nothing is
-reprojected.
+Metres in ETRS89 / UTM zone 33 (EPSG:25833), for all of mainland Norway, not Svalbard.
 
-| `utmzone` | EPSG  | Covers                                 |
-| --------- | ----- | -------------------------------------- |
-| 32        | 25832 | Southern Norway, up to 65.8°N          |
-| 33        | 25833 | All of mainland Norway, not Svalbard   |
-| 35        | 25835 | Troms and Finnmark, from 68.3°N        |
-
-Outside what a zone covers, the heights are 0.0.
+Kartverket also serves the model in zones 32 and 35, but each has data for only part of
+Norway: zone 32 stops at about 65.3°N, and zone 35 has Finnmark but not Troms. Elsewhere they
+answer 0.0, as if the land were sea. hoyde uses zone 33 only. To work in zone 32 or 35,
+reproject the heights.
 
 ## The grid
 
-Cells are 10 m, with edges on multiples of 10 m in the zone's coordinates. The bbox is rounded
-outward to whole cells, and the returned bounds are the rounded ones.
+Cells are 10 m, with edges on multiples of 10 m. The bbox is rounded outward to whole cells, and
+the returned bounds are the rounded ones.
 
 The grid is fixed. The same bbox always gives the same cells, and overlapping bboxes agree cell
 for cell where they overlap.
@@ -34,7 +30,7 @@ for cell where they overlap.
   same with or without a cache.
 - **One sample per cell.** Each cell is the 1 m model's value at that point (nearest
   neighbour), not an average of the 10 x 10 m under it. A cell need not land on a summit:
-  Galdhøpiggen (2469 m) is 2468.5 m at its highest in zone 33, and 2467.6 m in zone 32.
+  Galdhøpiggen (2469 m) is 2468.5 m at its highest.
 - **Rows run north to south**, columns west to east. `values[0, 0]` is the north-west cell.
 
 ## 0.0
@@ -42,7 +38,7 @@ for cell where they overlap.
 0.0 is:
 
 - the sea,
-- everything outside Norway, and outside the zone's coverage,
+- everything outside Norway,
 - holes in the model on land.
 
 The heights alone cannot tell these apart. To tell the sea from land, or Norway from Sweden, you

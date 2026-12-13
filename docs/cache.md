@@ -2,9 +2,9 @@
 
 ## Patches
 
-hoyde downloads heights in 10 km x 10 km patches, with edges on multiples of 10 km in the zone's
-coordinates. A call downloads every patch its bbox overlaps, so even a small bbox costs at least
-one whole patch. A download takes 0.5 to 2.5 s.
+hoyde downloads heights in 10 km x 10 km patches, with edges on multiples of 10 km. A call
+downloads every patch its bbox overlaps, so even a small bbox costs at least one whole patch. A
+download takes 0.5 to 2.5 s.
 
 Only patches that touch Norway are downloaded. The rest are filled with 0.0 without a request.
 "Norway" here means the kommuner, which reach one nautical mile beyond the outermost islands
@@ -31,7 +31,7 @@ The values are the same with or without a cache.
 Each patch is one file, named after its south-west corner in km:
 
 ```text
-<cache_path>/v1/<epsg>/<x>_<y>.zlib     e.g. v1/25833/160_6640.zlib
+<cache_path>/v1/<x>_<y>.zlib     e.g. v1/160_6640.zlib
 ```
 
 A patch is 0.4 to 0.9 MB, or a few KB if it is all sea. You can delete any patch file; it is
@@ -60,14 +60,14 @@ from pathlib import Path
 from hoyde import heights
 
 cache = Path("/var/lib/hoyde")
-# Southern Norway, zone 33. Patches outside Norway, or already cached, cost nothing.
+# Southern Norway. Patches outside Norway, or already cached, cost nothing.
 for x in range(-100_000, 400_000, 10_000):
     for y in range(6_440_000, 7_000_000, 10_000):
         heights(x, y, x + 10_000, y + 10_000, cache_path=cache)
 ```
 
-All of mainland Norway in zone 33 is 5030 patches: 1 to 3.5 hours and about 21 GB to download,
-and about 3 GB on disk. Zone 32 has 3017 patches, zone 35 has 1071.
+All of mainland Norway is 5030 patches: 1 to 3.5 hours and about 21 GB to download, and about
+3 GB on disk.
 
 ## In a web server
 

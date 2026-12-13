@@ -3,23 +3,30 @@
 What is known about the service (the next person to touch it should read this first):
 
 - **The service.** It serves Kartverket's national height model (Nasjonal høydemodell, NHM)
-  as a terrain model: the ground, without trees or buildings. There is one WCS per zone,
+  as a terrain model: the ground, without trees or buildings. There is one WCS per UTM zone,
   `wcs.hoyde-dtm-nhm-25832`, `-25833` and `-25835`, each with the coverage
-  `nhm_dtm_topo_<epsg>`. A surface model, which does include trees and buildings, is at
-  `wcs.hoyde-dom-nhm-<epsg>`; it is not used.
-- **Its own grid is 1 m**, with cell edges on whole metres. What each zone covers
-  (DescribeCoverage, December 2026):
+  `nhm_dtm_topo_<epsg>`. hoyde asks zone 33's alone, for the reason below. A surface model,
+  which does include trees and buildings, is at `wcs.hoyde-dom-nhm-<epsg>`; it is not used.
+- **Where each zone has data.** Outside its data a service answers 0.0, the same as the sea.
+  DescribeCoverage gives only a rectangle around the data, and for zones 32 and 35 it reaches
+  well beyond it. Mapped with one request per zone at 1 km cells, compared with zone 33 and the
+  kommuner, and checked with 10 m patches (December 2026):
 
-  - 25832: x 249 750 to 780 750, y 6 399 750 to 7 300 250; 3.5°E to 15.1°E, 57.7°N to 65.8°N.
-    Southern Norway only.
-  - 25833: x -100 275 to 1 150 255, y 6 399 725 to 8 000 275; 2°W to 33.3°E, 57.3°N to 72.1°N.
-    All of mainland Norway, not Svalbard.
-  - 25835: x 199 750 to 700 250, y 7 589 995 to 7 950 005; 18.5°E to 32.7°E, 68.3°N to 71.7°N.
-    Troms and Finnmark only.
+  - 25833: all of mainland Norway, not Svalbard. DescribeCoverage: x -100 275 to 1 150 255,
+    y 6 399 725 to 8 000 275.
+  - 25832: Norway up to about 65.3°N. Its data ends on land at about y 7 243 060 at x 700 to
+    740 km, and a little further south west of x 680 km. DescribeCoverage reaches y 7 300 250
+    (65.8°N), but southern Nordland inside it is 0.0: 25832/690_7290, the valley south of
+    Mosjøen, is 0.0 throughout. At 1 km, some outer islands off Trøndelag and Møre are missing
+    too.
+  - 25835: Finnmark, not Troms: 99% of Finnmark's land and 12% of Troms'. The western edge of
+    its data wanders between x 279 500 and 317 500. Tromsø and Lyngen are inside
+    DescribeCoverage, but 0.0.
 
-  A request that reaches outside a zone's coverage is still answered, with 0.0 outside it
-  (25832/240_6550 and 25835/190_7600, December 2026). The Norway lists hold such patches.
-
+  So zones 32 and 35 answer 0.0 for land they lack, and nothing tells that from the sea. Where
+  their data ends is not published, and the edges are too irregular to mask, so hoyde does not
+  use them. A caller who wants zone 32 or 35 reprojects zone 33's heights.
+- **Its own grid is 1 m**, with cell edges on whole metres.
 - **It resamples to any grid it is asked for**: nearest neighbour (the default), bilinear or
   bicubic. It reads the `interpolation` parameter (an unknown method is an exception), and an
   answer with `interpolation=nearest neighbor` is byte for byte the answer without it. hoyde
@@ -43,12 +50,12 @@ What is known about the service (the next person to touch it should read this fi
   on either side (down to -0.4 m at Hvaler), so small negative heights at the coast are real
   answers, not errors. The model also has holes on land, and those are answered as 0.0 too.
   Telling the sea from Sweden needs another source, such as the kommune boundaries.
-- **Galdhøpiggen** (2469 m) is 2468.5 m at its highest in zone 33 and 2467.6 m in zone 32: a
-  10 m cell is one sample, and need not land on the summit.
-- **The whole country:** 5030 patches touch Norway in zone 33, 3017 in zone 32 and 1071 in
-  zone 35 (`tools/build_norway.py`, December 2026). At 0.5 to 2.4 s and 4.2 MB a patch, zone 33
-  is 1 to 3.5 hours and 21 GB to download, and about 3 GB in the cache. The whole area zone 33's
-  service covers is about 20 000 patches; the lists save all but those that touch Norway.
+- **Galdhøpiggen** (2469 m) is 2468.5 m at its highest: a 10 m cell is one sample, and need
+  not land on the summit.
+- **The whole country:** 5030 patches touch Norway (`tools/build_norway.py`, December 2026).
+  At 0.5 to 2.4 s and 4.2 MB a patch, that is 1 to 3.5 hours and 21 GB to download, and about
+  3 GB in the cache. DescribeCoverage's rectangle is about 20 000 patches; the Norway list
+  saves all but those that touch Norway.
 - **Other products, not used:**
 
   - "DTM 10 Terrengmodell" is a ready-made 10 m export, in UTM 33 only, as zipped GeoTIFFs.
@@ -78,12 +85,12 @@ import numpy as np
 import tifffile
 from numpy.typing import NDArray
 
-from hoyde._patch import PATCH_CELLS, RESOLUTION_M, Patch
+from hoyde._patch import EPSG, PATCH_CELLS, RESOLUTION_M, Patch
 from hoyde._store import from_decimetres, to_decimetres
 
 logger = logging.getLogger("hoyde")
 
-URL = "https://wcs.geonorge.no/skwms1/wcs.hoyde-dtm-nhm-{epsg}"
+URL = f"https://wcs.geonorge.no/skwms1/wcs.hoyde-dtm-nhm-{EPSG}"
 
 # So that the operator can tell who is asking before deciding to block it. It names hoyde only:
 # the service asks for no identification (see Access above).
@@ -127,14 +134,13 @@ def fetch(patch: Patch) -> NDArray[np.float32]:
     gives the same values as the same patch read back from a cache. There are no retries: any
     failure is a ServiceError at once, and the caller decides what to do.
     """
-    url = URL.format(epsg=patch.epsg)
     xmin, ymin, xmax, ymax = patch.bounds
     params = {
         "service": "WCS",
         "version": "1.0.0",
         "request": "GetCoverage",
-        "coverage": f"nhm_dtm_topo_{patch.epsg}",
-        "crs": f"EPSG:{patch.epsg}",
+        "coverage": f"nhm_dtm_topo_{EPSG}",
+        "crs": f"EPSG:{EPSG}",
         "bbox": f"{xmin:d},{ymin:d},{xmax:d},{ymax:d}",  # never scientific notation
         "width": str(PATCH_CELLS),
         "height": str(PATCH_CELLS),
@@ -142,9 +148,9 @@ def fetch(patch: Patch) -> NDArray[np.float32]:
         "interpolation": "nearest neighbor",
     }
     # One record per request, so that a caller can count downloads.
-    logger.debug("GetCoverage %s from %s", patch, url)
+    logger.debug("GetCoverage %s from %s", patch, URL)
     try:
-        response = _get_client().get(url, params=params)
+        response = _get_client().get(URL, params=params)
     except httpx.HTTPError as e:
         raise ServiceError(f"patch {patch}: {e!r}") from e
     values = _read_answer(patch, response)

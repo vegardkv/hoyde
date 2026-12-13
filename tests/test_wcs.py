@@ -11,22 +11,22 @@ from hoyde import ServiceError, _wcs
 from hoyde._patch import Patch
 from hoyde._wcs import fetch
 
-PATCH = Patch(33, 160_000, 6_640_000)
+PATCH = Patch(160_000, 6_640_000)
 
 
 def test_the_request(service: FakeService) -> None:
-    fetch(Patch(32, -110_000, 6_390_000))
+    fetch(Patch(-110_000, 6_390_000))
     (request,) = service.requests
     assert request.method == "GET"
     assert str(request.url.copy_with(query=None)) == (
-        "https://wcs.geonorge.no/skwms1/wcs.hoyde-dtm-nhm-25832"
+        "https://wcs.geonorge.no/skwms1/wcs.hoyde-dtm-nhm-25833"
     )
     assert dict(request.url.params) == {
         "service": "WCS",
         "version": "1.0.0",
         "request": "GetCoverage",
-        "coverage": "nhm_dtm_topo_25832",
-        "crs": "EPSG:25832",
+        "coverage": "nhm_dtm_topo_25833",
+        "crs": "EPSG:25833",
         "bbox": "-110000,6390000,-100000,6400000",
         "width": "1000",
         "height": "1000",
@@ -67,7 +67,7 @@ def test_declared_nodata_becomes_nan(service: FakeService) -> None:
 def test_one_debug_record_per_request(service: FakeService, caplog) -> None:
     with caplog.at_level(logging.DEBUG, logger="hoyde"):
         fetch(PATCH)
-        fetch(Patch(33, 170_000, 6_640_000))
+        fetch(Patch(170_000, 6_640_000))
     records = [r for r in caplog.records if r.name == "hoyde" and r.levelno == logging.DEBUG]
     assert len(records) == len(service.requests) == 2
 
@@ -124,7 +124,7 @@ def test_a_bad_answer_is_a_service_error_that_names_the_patch(
     service.answer = lambda request: response
     with pytest.raises(ServiceError, match=message) as info:
         fetch(PATCH)
-    assert "25833/160_6640" in str(info.value)
+    assert "160_6640" in str(info.value)
 
 
 def test_a_network_error_is_a_service_error(service: FakeService) -> None:
@@ -132,7 +132,7 @@ def test_a_network_error_is_a_service_error(service: FakeService) -> None:
         raise httpx.ConnectError("no route to host", request=request)
 
     service.answer = answer
-    with pytest.raises(ServiceError, match="25833/160_6640") as info:
+    with pytest.raises(ServiceError, match="160_6640") as info:
         fetch(PATCH)
     assert isinstance(info.value.__cause__, httpx.ConnectError)
 

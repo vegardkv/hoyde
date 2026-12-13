@@ -39,7 +39,6 @@ def test_the_bbox_is_rounded_out_to_the_grid(service: FakeService) -> None:
     assert (result.xmin, result.ymin, result.xmax, result.ymax) == (X, Y, X + 30, Y + 20)
     assert result.values.shape == (2, 3)
     assert result.values.dtype == np.float32
-    assert result.utmzone == 33
     np.testing.assert_array_equal(result.values, known_heights(X, Y + 20, 2, 3))
 
 
@@ -148,7 +147,7 @@ def test_a_stale_patch_is_used_when_the_service_fails(
     np.testing.assert_array_equal(again.values, old.values)
     (record,) = [r for r in caplog.records if r.levelno == logging.WARNING]
     assert record.name == "hoyde"
-    assert "25833/160_6640" in record.getMessage()
+    assert "160_6640" in record.getMessage()
 
 
 def test_a_missing_patch_when_the_service_fails_raises(service: FakeService, tmp_path) -> None:
@@ -173,8 +172,6 @@ def test_a_failed_write_raises_and_leaves_no_patch(
 @pytest.mark.parametrize(
     ("args", "kwargs", "message"),
     [
-        ((X, Y, X + 10, Y + 10), {"utmzone": 34}, "utmzone"),
-        ((X, Y, X + 10, Y + 10), {"utmzone": 25833}, "utmzone"),
         ((X, Y, X, Y + 10), {}, "xmin < xmax"),
         ((X + 10, Y, X, Y + 10), {}, "xmin < xmax"),
         ((X, Y, X + 10, Y), {}, "ymin < ymax"),

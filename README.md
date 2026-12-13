@@ -28,11 +28,10 @@ h.values.max()  # 2468.5 m above sea level
 h.xmin, h.ymax  # (143000.0, 6855000.0): north-west corner
 ```
 
-`heights(xmin, ymin, xmax, ymax, *, utmzone=33, cache_path=None, max_age=None)` returns a
-`Heights` with `values` and the bounds `xmin`, `ymin`, `xmax`, `ymax`, `utmzone`.
+`heights(xmin, ymin, xmax, ymax, *, cache_path=None, max_age=None)` returns a `Heights` with
+`values` and the bounds `xmin`, `ymin`, `xmax`, `ymax`.
 
-- **Coordinates:** metres in ETRS89 / UTM zone 32, 33 or 35 (EPSG:25832, 25833, 25835). Zone 33
-  covers all of mainland Norway.
+- **Coordinates:** metres in ETRS89 / UTM zone 33 (EPSG:25833), for all of mainland Norway.
 - **Grid:** fixed, with 10 m cells (`hoyde.RESOLUTION_M`). The bbox is rounded outward to whole
   cells, and the rounded bounds are returned.
 - **Values:** float32 metres above sea level, rounded to 0.1 m. The sea, everything outside
@@ -54,8 +53,8 @@ More on the cache, and how to fill one in advance: [docs/cache.md](https://githu
 
 ## Errors
 
-- `ValueError`: invalid argument (zone not 32, 33 or 35; empty or non-finite bbox; non-positive
-  `max_age`; `max_age` without `cache_path`).
+- `ValueError`: invalid argument (empty or non-finite bbox; non-positive `max_age`; `max_age`
+  without `cache_path`).
 - `hoyde.ServiceError`: a needed patch is not cached and cannot be downloaded. No retries.
 - `OSError`: a patch cannot be written to the cache.
 

@@ -42,12 +42,11 @@ Bbox = tuple[float, float, float, float]
 BBOX_KEYS = ("xmin", "ymin", "xmax", "ymax")
 
 # Around Galdhøpiggen, as in the README.
-DEFAULT_ZONE = 33
 DEFAULT_BBOX: Bbox = (143_000.0, 6_849_000.0, 149_000.0, 6_855_000.0)
 DEFAULT_CALLS = 3
 
-# What the bbox inputs accept: all three zones' coverage, with room to spare, and no more, so
-# that a typing slip cannot ask for millions of patches.
+# What the bbox inputs accept: all of Norway, with room to spare, and no more, so that a typing
+# slip cannot ask for millions of patches.
 X_RANGE = (-1_000_000.0, 2_000_000.0)
 Y_RANGE = (6_000_000.0, 8_500_000.0)
 
@@ -117,7 +116,7 @@ class Stats:
     nans: int
     negatives: int
     peak: tuple[float, float] | None
-    """The centre of the highest cell, in the zone's coordinates."""
+    """The centre of the highest cell, in the grid's coordinates."""
     scale: tuple[float, float]
     """The range of the colour scale: the lowest and highest cell that is not 0.0."""
 
@@ -137,7 +136,6 @@ class Views:
 @dataclass(frozen=True)
 class Result:
     bbox: Bbox
-    zone: int
     cache_path: Path | None
     heights: Heights
     calls: list[Call]
@@ -172,7 +170,7 @@ def reproject(bbox: Bbox, src: int, dst: int) -> Bbox:
     return float(x0), float(y0), float(x1), float(y1)
 
 
-def ring(bounds: Bbox, epsg: int, per_edge: int = 1) -> list[list[float]]:
+def ring(bounds: Bbox, per_edge: int = 1) -> list[list[float]]:
     """The outline of a bbox as [lat, lon] points, `per_edge` of them along each edge."""
     x0, y0, x1, y1 = bounds
     t = np.linspace(0.0, 1.0, per_edge, endpoint=False)
@@ -183,16 +181,16 @@ def ring(bounds: Bbox, epsg: int, per_edge: int = 1) -> list[list[float]]:
     ys = np.concatenate(
         [np.full_like(t, y0), y0 + (y1 - y0) * up, np.full_like(t, y1), y0 + (y1 - y0) * down]
     )
-    lon, lat = transformer(epsg, WGS84).transform(xs, ys)
+    lon, lat = transformer(EPSG, WGS84).transform(xs, ys)
     return [[float(a), float(o)] for a, o in zip(lat, lon, strict=True)]
 
 
-def make_plan(bbox: Bbox, zone: int, store: DirectoryStore | None) -> Plan:
+def make_plan(bbox: Bbox, store: DirectoryStore | None) -> Plan:
     x0, y0, x1, y1 = snap(bbox)
     outside: list[Patch] = []
     download: list[Patch] = []
     cached: list[Patch] = []
-    for patch in patches(zone, x0, y0, x1, y1):
+    for patch in patches(x0, y0, x1, y1):
         if not in_norway(patch):
             outside.append(patch)
         elif store is not None and store.path(patch).exists():
@@ -233,7 +231,7 @@ def digest(values: NDArray[np.float32]) -> str:
     return hashlib.blake2b(np.ascontiguousarray(values).data, digest_size=8).hexdigest()
 
 
-def fetch(bbox: Bbox, zone: int, count: int, cache_path: Path | None) -> Result | None:
+def fetch(bbox: Bbox, count: int, cache_path: Path | None) -> Result | None:
     """Call heights() `count` times, showing progress; None if a call failed."""
     store = None if cache_path is None else DirectoryStore(cache_path)
     calls: list[Call] = []
@@ -253,11 +251,11 @@ def fetch(bbox: Bbox, zone: int, count: int, cache_path: Path | None) -> Result 
         try:
             h = None
             for number in range(1, count + 1):
-                expected[0] = len(make_plan(bbox, zone, store).download)
+                expected[0] = len(make_plan(bbox, store).download)
                 progress.caption(f"Call {number}")
                 handler.count = 0
                 start = time.perf_counter()
-                h = heights(*bbox, utmzone=zone, cache_path=cache_path)
+                h = heights(*bbox, cache_path=cache_path)
                 seconds = time.perf_counter() - start
                 calls.append(Call(number, seconds, handler.count, digest(h.values)))
                 st.write(f"Call {number}: {seconds:.3f} s, {handler.count} downloads")
@@ -275,7 +273,7 @@ def fetch(bbox: Bbox, zone: int, count: int, cache_path: Path | None) -> Result 
         progress.empty()
         total = sum(c.seconds for c in calls)
         status.update(label=f"Fetched {count} times in {total:.2f} s", state="complete")
-    return Result(bbox, zone, cache_path, h, calls, handler.warnings, stats, views)
+    return Result(bbox, cache_path, h, calls, handler.warnings, stats, views)
 
 
 # --- Making sense of the heights ------------------------------------------------------------
@@ -362,8 +360,7 @@ def make_overlay(
     against it by up to several degrees, so each pixel is looked up in the grid by its centre.
     0.0 is transparent, so the map underneath shows the sea and other countries.
     """
-    epsg = EPSG[h.utmzone]
-    mx0, my0, mx1, my1 = transformer(epsg, WEB_MERCATOR).transform_bounds(
+    mx0, my0, mx1, my1 = transformer(EPSG, WEB_MERCATOR).transform_bounds(
         h.xmin, h.ymin, h.xmax, h.ymax, densify_pts=21
     )
     long_side = min(OVERLAY_PX, max(256, 2 * max(preview.shape)))
@@ -372,7 +369,7 @@ def make_overlay(
     height = long_side if aspect > 1 else max(1, round(long_side * aspect))
     mx = mx0 + (np.arange(width) + 0.5) * (mx1 - mx0) / width
     my = my1 - (np.arange(height) + 0.5) * (my1 - my0) / height
-    x, y = transformer(WEB_MERCATOR, epsg).transform(*np.meshgrid(mx, my))
+    x, y = transformer(WEB_MERCATOR, EPSG).transform(*np.meshgrid(mx, my))
     inside = (x >= h.xmin) & (x < h.xmax) & (y > h.ymin) & (y <= h.ymax)
     cell = RESOLUTION_M * step
     rows = np.clip(((h.ymax - y[inside]) // cell).astype(np.int64), 0, preview.shape[0] - 1)
@@ -401,8 +398,6 @@ def new_cache() -> tempfile.TemporaryDirectory[str]:
 def init_state() -> None:
     ss = st.session_state
     defaults: dict[str, Any] = {
-        "zone": DEFAULT_ZONE,
-        "zone_before": DEFAULT_ZONE,
         "calls": DEFAULT_CALLS,
         "use_cache": True,
         "opacity": 0.8,
@@ -442,14 +437,6 @@ def cache_path() -> Path:
     return Path(st.session_state.cache_dir.name)
 
 
-def on_zone_change() -> None:
-    """Keep the same place on the ground when the zone changes."""
-    ss = st.session_state
-    if valid(current_bbox()):
-        set_bbox(reproject(current_bbox(), EPSG[ss.zone_before], EPSG[ss.zone]))
-    ss.zone_before = ss.zone
-
-
 def reset_session() -> None:
     ss = st.session_state
     ss.cache_dir.cleanup()
@@ -462,17 +449,15 @@ def reset_session() -> None:
 
 def sidebar() -> tuple[bool, Any, Any]:
     """The controls; returns whether Fetch was clicked, and slots to fill in after a fetch."""
-    ss = st.session_state
     with st.sidebar:
         st.header("Extent")
-        st.selectbox("UTM zone", sorted(EPSG), key="zone", on_change=on_zone_change)
         west, east = st.columns(2)
         west.number_input("xmin (west)", *X_RANGE, step=1000.0, format="%.0f", key="xmin")
         east.number_input("xmax (east)", *X_RANGE, step=1000.0, format="%.0f", key="xmax")
         south, north = st.columns(2)
         south.number_input("ymin (south)", *Y_RANGE, step=1000.0, format="%.0f", key="ymin")
         north.number_input("ymax (north)", *Y_RANGE, step=1000.0, format="%.0f", key="ymax")
-        st.caption(f"Metres in EPSG:{EPSG[ss.zone]}. Or draw a rectangle on the map.")
+        st.caption(f"Metres in EPSG:{EPSG}. Or draw a rectangle on the map.")
         plan_slot = st.container()
 
         st.header("Fetch")
@@ -520,7 +505,7 @@ def patch_layer(state: str, members: tuple[Patch, ...]) -> folium.FeatureGroup:
     group = folium.FeatureGroup(name=name)
     for patch in members:
         folium.Polygon(
-            ring(patch.bounds, patch.epsg),
+            ring(patch.bounds),
             color=colour,
             weight=1,
             fill=True,
@@ -530,8 +515,7 @@ def patch_layer(state: str, members: tuple[Patch, ...]) -> folium.FeatureGroup:
     return group
 
 
-def show_map(bbox: Bbox, zone: int, plan: Plan | None, result: Result | None) -> None:
-    epsg = EPSG[zone]
+def show_map(bbox: Bbox, plan: Plan | None, result: Result | None) -> None:
     m = folium.Map(tiles=None, control_scale=True)
     folium.TileLayer(
         KARTVERKET.format(layer="topograatone"), attr="© Kartverket", name="Kartverket, grey"
@@ -549,7 +533,7 @@ def show_map(bbox: Bbox, zone: int, plan: Plan | None, result: Result | None) ->
             name="Heights, last fetch",
         ).add_to(m)
         if result.stats.peak is not None:
-            lon, lat = transformer(EPSG[result.zone], WGS84).transform(*result.stats.peak)
+            lon, lat = transformer(EPSG, WGS84).transform(*result.stats.peak)
             peak = folium.FeatureGroup(name="Highest cell").add_to(m)
             folium.CircleMarker(
                 [lat, lon],
@@ -571,7 +555,7 @@ def show_map(bbox: Bbox, zone: int, plan: Plan | None, result: Result | None) ->
             ):
                 if members:
                     patch_layer(state, members).add_to(m)
-        outline = ring(bbox, epsg, per_edge=20)
+        outline = ring(bbox, per_edge=20)
         folium.Polygon(outline, color=INK, weight=2, fill=False, tooltip="The bbox").add_to(
             folium.FeatureGroup(name="The bbox").add_to(m)
         )
@@ -599,7 +583,7 @@ def show_map(bbox: Bbox, zone: int, plan: Plan | None, result: Result | None) ->
             st.session_state.applied_drawing = key
             corners = np.array(drawing["geometry"]["coordinates"][0])
             (lon0, lat0), (lon1, lat1) = corners.min(axis=0), corners.max(axis=0)
-            st.session_state.pending_bbox = reproject((lon0, lat0, lon1, lat1), WGS84, epsg)
+            st.session_state.pending_bbox = reproject((lon0, lat0, lon1, lat1), WGS84, EPSG)
             st.rerun()
 
 
@@ -640,7 +624,7 @@ def show_calls(r: Result) -> None:
         margin={"t": 50, "b": 40, "l": 50, "r": 10},
     )
     chart.plotly_chart(fig)
-    zero_filled = len(make_plan(r.bbox, r.zone, None).outside)
+    zero_filled = len(make_plan(r.bbox, None).outside)
     table.dataframe(
         [
             {
@@ -671,11 +655,9 @@ def show_heights(r: Result) -> None:
     tiles[1].metric("Below 0", f"{s.negatives:,}", help="Down to -0.4 m at the coast is expected")
     if s.peak is not None:
         tiles[2].metric("Highest cell at", f"{s.peak[0]:,.0f}, {s.peak[1]:,.0f}")
-    tiles[3].metric("Zone", f"{h.utmzone} (EPSG:{EPSG[h.utmzone]})")
     cache_arg = "None" if r.cache_path is None else f'Path(r"{r.cache_path}")'
     st.code(
-        f"heights({', '.join(f'{x:.0f}' for x in r.bbox)}, utmzone={r.zone}, "
-        f"cache_path={cache_arg})\n"
+        f"heights({', '.join(f'{x:.0f}' for x in r.bbox)}, cache_path={cache_arg})\n"
         f"# returned bounds: {h.xmin:.0f}, {h.ymin:.0f}, {h.xmax:.0f}, {h.ymax:.0f}",
         language="python",
     )
@@ -719,7 +701,7 @@ def heatmap_figure(h: Heights, v: Views, s: Stats) -> go.Figure:
             fig.add_hline(y=y, line={"color": GRID, "width": 1})
     fig.update_layout(
         title="Heights",
-        xaxis={"title": f"x (EPSG:{EPSG[h.utmzone]})", "tickformat": "d"},
+        xaxis={"title": f"x (EPSG:{EPSG})", "tickformat": "d"},
         yaxis={"title": "y", "tickformat": "d", "scaleanchor": "x", "scaleratio": 1},
         height=700,
         margin={"t": 50, "b": 40, "l": 70, "r": 10},
@@ -756,18 +738,18 @@ def main() -> None:
 
     st.title("hoyde explorer")
     st.caption(f"hoyde {version('hoyde')}. Heights © Kartverket, CC BY 4.0.")
-    bbox, zone = current_bbox(), ss.zone
+    bbox = current_bbox()
     if clicked:
-        ss.result = fetch(bbox, zone, ss.calls, cache_path() if ss.use_cache else None)
+        ss.result = fetch(bbox, ss.calls, cache_path() if ss.use_cache else None)
 
     store = DirectoryStore(cache_path()) if ss.use_cache else None
-    plan = make_plan(bbox, zone, store) if valid(bbox) else None
+    plan = make_plan(bbox, store) if valid(bbox) else None
     with plan_slot:
         show_plan(plan)
     with cache_slot:
         show_cache(cache_path())
 
-    show_map(bbox, zone, plan, ss.result)
+    show_map(bbox, plan, ss.result)
     result: Result | None = ss.result
     if result is not None:
         st.header("Calls")

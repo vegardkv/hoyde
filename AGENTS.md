@@ -16,7 +16,7 @@ caching. Every feature must serve it.
 - Out of scope: anything done with the heights once `heights()` returns them
   (terrain analysis, plotting, export to other formats), and other countries.
 - The purpose bounds the package: what ships to PyPI. `tools/` is for
-  developing hoyde, such as rebuilding the Norway lists or checking
+  developing hoyde, such as rebuilding the Norway list or checking
   downloads and the cache by hand. A tool may plot, map or use any dev
   dependency, but it is not a way to ship a feature the package would not
   have.
@@ -78,7 +78,7 @@ a blank line, then a body wrapped at 70 columns.
 `v<version>`, push the tag. The publish workflow tests the package, builds it
 and publishes it to PyPI.
 
-## The Norway lists
+## The Norway list
 
-`uv run --group tools tools/build_norway.py` rebuilds them; run it when a
+`uv run --group tools tools/build_norway.py` rebuilds it; run it when a
 kommune boundary at sea moves.

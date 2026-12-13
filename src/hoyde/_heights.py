@@ -10,7 +10,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from hoyde._norway import in_norway
-from hoyde._patch import EPSG, PATCH_CELLS, RESOLUTION_M, Patch, patches
+from hoyde._patch import PATCH_CELLS, RESOLUTION_M, Patch, patches
 from hoyde._store import DirectoryStore, Store
 from hoyde._wcs import ServiceError, fetch
 
@@ -30,7 +30,6 @@ class Heights:
     ymin: float
     xmax: float
     ymax: float
-    utmzone: int
 
 
 def heights(  # noqa: PLR0913 - the bbox as four numbers is a deliberate choice of the API
@@ -39,14 +38,13 @@ def heights(  # noqa: PLR0913 - the bbox as four numbers is a deliberate choice 
     xmax: float,
     ymax: float,
     *,
-    utmzone: int = 33,
     cache_path: Path | None = None,
     max_age: timedelta | None = None,
 ) -> Heights:
     """The heights of the ground in a bbox, on the fixed 10 m grid.
 
-    The bbox is metres in ETRS89 / UTM zone `utmzone` (32, 33 or 35), and is rounded outward
-    to whole 10 m cells. The sea, and every cell outside Norway, is 0.0.
+    The bbox is metres in ETRS89 / UTM zone 33 (EPSG:25833), and is rounded outward to whole
+    10 m cells. The sea, and every cell outside Norway, is 0.0.
 
     With a `cache_path`, every patch downloaded is kept there and never downloaded again,
     unless it is older than `max_age`. Then it is downloaded again, and if that fails the old
@@ -55,8 +53,6 @@ def heights(  # noqa: PLR0913 - the bbox as four numbers is a deliberate choice 
     Raises ValueError for an invalid argument, and ServiceError if a patch that is needed
     cannot be downloaded.
     """
-    if utmzone not in EPSG:
-        raise ValueError(f"utmzone must be one of {sorted(EPSG)}, not {utmzone!r}")
     if not all(math.isfinite(v) for v in (xmin, ymin, xmax, ymax)):
         raise ValueError(f"the bbox must be finite: {(xmin, ymin, xmax, ymax)}")
     if xmin >= xmax or ymin >= ymax:
@@ -74,7 +70,7 @@ def heights(  # noqa: PLR0913 - the bbox as four numbers is a deliberate choice 
     store = None if cache_path is None else DirectoryStore(cache_path)
 
     values = np.empty(((y1 - y0) // _CELL_M, (x1 - x0) // _CELL_M), np.float32)
-    for patch in patches(utmzone, x0, y0, x1, y1):
+    for patch in patches(x0, y0, x1, y1):
         patch_values = _fill(patch, store, max_age)
         # Copy the part of the patch inside the bbox. Both are on the same grid, and rows run
         # from the north, so this is slicing.
@@ -85,7 +81,7 @@ def heights(  # noqa: PLR0913 - the bbox as four numbers is a deliberate choice 
         patch_rows = slice((py1 - iy1) // _CELL_M, (py1 - iy0) // _CELL_M)
         patch_cols = slice((ix0 - px0) // _CELL_M, (ix1 - px0) // _CELL_M)
         values[rows, cols] = patch_values[patch_rows, patch_cols]
-    return Heights(values, float(x0), float(y0), float(x1), float(y1), utmzone)
+    return Heights(values, float(x0), float(y0), float(x1), float(y1))
 
 
 def _fill(patch: Patch, store: Store | None, max_age: timedelta | None) -> NDArray[np.float32]:

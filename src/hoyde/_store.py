@@ -4,7 +4,7 @@ All reading and writing of patches goes through `Store`, so that the cache can b
 without touching anything else. The store takes and returns heights in metres; how it encodes
 them is its own business. `DirectoryStore` is the one implementation.
 
-Layout: `<cache_path>/v1/25833/160_6640.zlib`. `v1` is the format version. It covers the
+Layout: `<cache_path>/v1/160_6640.zlib`. `v1` is the format version. It covers the
 encoding, the patch size, the grid and the source together: if any of them changes, the version
 goes up and the new version starts with an empty directory. Old versions are never read or
 migrated; they are deleted by hand.
@@ -26,11 +26,11 @@ version fixes.
 
 Measured in December 2026 (float32 as served is 4.0 MB a patch, int16 decimetres 2.0 MB):
 
-    patch                        heights          int16 + zlib   this encoding
-    25833/160_6640 mountain      190 to 1028 m    1.36 MB        0.88 MB
-    25833/410_7530 Lofoten       -0.2 to 1023 m   1.05 MB        0.69 MB
-    25833/-50_6540 Jæren         -0.3 to 68 m     0.67 MB        0.50 MB
-    25833/260_6550 Hvaler        -0.4 to 73 m     0.53 MB        0.41 MB
+    patch                  heights          int16 + zlib   this encoding
+    160_6640 mountain      190 to 1028 m    1.36 MB        0.88 MB
+    410_7530 Lofoten       -0.2 to 1023 m   1.05 MB        0.69 MB
+    -50_6540 Jæren         -0.3 to 68 m     0.67 MB        0.50 MB
+    260_6550 Hvaler        -0.4 to 73 m     0.53 MB        0.41 MB
 
 Decoding takes 15 to 20 ms, nothing next to the second or two a download takes. float16 would
 be the same size as int16, but its error grows to 0.5 m above 1024 m and 1 m above 2048 m. A
@@ -90,7 +90,7 @@ class DirectoryStore:
         self._root = Path(cache_path) / FORMAT_VERSION
 
     def path(self, patch: Patch) -> Path:
-        return self._root / str(patch.epsg) / f"{patch.name}.zlib"
+        return self._root / f"{patch.name}.zlib"
 
     def read(self, patch: Patch) -> Stored | None:
         path = self.path(patch)
