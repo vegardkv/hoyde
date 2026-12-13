@@ -41,8 +41,8 @@ What is known about the service (the next person to touch it should read this fi
 - **The bbox** must be plain numbers: the service rejects scientific notation.
 - **The sea and other countries are 0.0, not nodata.** The sea is a flat 0.0 with small noise
   on either side (down to -0.4 m at Hvaler), so small negative heights at the coast are real
-  answers, not errors. The model also has holes on land, and those are answered as 0.0 too. A
-  map needs another source to tell Sweden from the sea; mapup uses the kommuner.
+  answers, not errors. The model also has holes on land, and those are answered as 0.0 too.
+  Telling the sea from Sweden needs another source, such as the kommune boundaries.
 - **Galdhøpiggen** (2469 m) is 2468.5 m at its highest in zone 33 and 2467.6 m in zone 32: a
   10 m cell is one sample, and need not land on the summit.
 - **The whole country:** 5030 patches touch Norway in zone 33, 3017 in zone 32 and 1071 in
@@ -141,7 +141,8 @@ def fetch(patch: Patch) -> NDArray[np.float32]:
         "format": "GeoTIFF",
         "interpolation": "nearest neighbor",
     }
-    logger.debug("GetCoverage %s from %s", patch, url)  # one record per request; mapup counts them
+    # One record per request, so that a caller can count downloads.
+    logger.debug("GetCoverage %s from %s", patch, url)
     try:
         response = _get_client().get(url, params=params)
     except httpx.HTTPError as e:

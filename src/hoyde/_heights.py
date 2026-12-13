@@ -104,7 +104,7 @@ def _fill(patch: Patch, store: Store | None, max_age: timedelta | None) -> NDArr
     try:
         values = fetch(patch)
     except ServiceError as e:
-        # A map drawn from old heights is better than no map.
+        # Old heights are better than none.
         logger.warning(
             "using patch %s written %s, older than max_age, since downloading it again failed: %s",
             patch,
