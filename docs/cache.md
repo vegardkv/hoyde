@@ -4,7 +4,7 @@
 
 hoyde downloads heights in 10 km x 10 km patches, with edges on multiples of 10 km. A call
 downloads every patch its bbox overlaps, so even a small bbox costs at least one whole patch. A
-download takes 0.5 to 2.5 s.
+download took 0.5 to 2.4 s in about ten measurements (December 2026).
 
 Only patches that touch Norway are downloaded. The rest are filled with 0.0 without a request.
 "Norway" here means the kommuner, which reach one nautical mile beyond the outermost islands
@@ -72,13 +72,13 @@ All of mainland Norway is 5030 patches: 1 to 3.5 hours and about 21 GB to downlo
 ## In a web server
 
 hoyde asks Kartverket for every patch a call needs that is not in the cache, from the machine it
-runs on. Kartverket asks for no key or registration and publishes no limit on requests, but like
-any service it can throttle or block an address that asks for too much. The cache is what keeps
-a server's traffic down:
+runs on. Kartverket's service is [open](service.md#access), but like any service it can
+throttle or block an address that asks for too much. The cache is what keeps a server's traffic
+down:
 
-- **Pass a `cache_path`.** Without one, every call downloads its patches again, about 4 MB each.
-  With one, each patch is downloaded once, so the traffic grows with the area you serve, not
-  with the number of visitors. A short `max_age` downloads each patch it needs again that often.
+- **Pass a `cache_path`.** Without one, every call downloads its patches again. With one, each
+  patch is downloaded once, so the traffic grows with the area you serve, not with the number
+  of visitors. A short `max_age` downloads each patch it needs again that often.
 - **Fill the cache in advance**, one patch at a time as above, so that no visitor waits for a
   download.
 - **Limit concurrency yourself.** A call downloads its patches one after another, but hoyde does

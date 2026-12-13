@@ -44,7 +44,7 @@ caching. Every feature must serve it.
 - The tests never touch the network, or a disk they did not write. The fake
   service is in `tests/conftest.py`; `uv run pytest -m live` asks the real one.
 - Reasons live in the code, beside what they explain. What is known about
-  Kartverket's service is in `_wcs.py`'s docstring.
+  Kartverket's service is in `docs/service.md`.
 - Keep it small: no options nobody asked for, and no abstraction but the
   `Store` interface.
 
@@ -63,8 +63,9 @@ caching. Every feature must serve it.
   - you think something belongs there and the user confirms it does. Ask
     first; don't edit.
 - `docs/` is for users who want more detail than README.md without reading the
-  code: what the values mean, how downloads and the cache behave. It describes
-  behaviour, not how the code works.
+  code: what the values mean, how downloads and the cache behave, and what is
+  known about Kartverket's service. It describes behaviour, not how the code
+  works.
 - A change in behaviour updates `docs/` in the same commit.
 - README.md links to `docs/` with absolute GitHub URLs, so the links work on
   PyPI.

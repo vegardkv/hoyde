@@ -23,7 +23,7 @@ PATCH_M = PATCH_CELLS * int(RESOLUTION_M)
 
 EPSG = 25833
 """ETRS89 / UTM zone 33, the grid's coordinates: the one zone whose service has all of mainland
-Norway (see `_wcs`)."""
+Norway (docs/service.md)."""
 
 
 @dataclass(frozen=True)

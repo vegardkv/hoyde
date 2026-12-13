@@ -1,81 +1,6 @@
 """Kartverket's height service: the request for a patch, and the checks on the answer.
 
-What is known about the service (the next person to touch it should read this first):
-
-- **The service.** It serves Kartverket's national height model (Nasjonal høydemodell, NHM)
-  as a terrain model: the ground, without trees or buildings. There is one WCS per UTM zone,
-  `wcs.hoyde-dtm-nhm-25832`, `-25833` and `-25835`, each with the coverage
-  `nhm_dtm_topo_<epsg>`. hoyde asks zone 33's alone, for the reason below. A surface model,
-  which does include trees and buildings, is at `wcs.hoyde-dom-nhm-<epsg>`; it is not used.
-- **Where each zone has data.** Outside its data a service answers 0.0, the same as the sea.
-  DescribeCoverage gives only a rectangle around the data, and for zones 32 and 35 it reaches
-  well beyond it. Mapped with one request per zone at 1 km cells, compared with zone 33 and the
-  kommuner, and checked with 10 m patches (December 2026):
-
-  - 25833: all of mainland Norway, not Svalbard. DescribeCoverage: x -100 275 to 1 150 255,
-    y 6 399 725 to 8 000 275.
-  - 25832: Norway up to about 65.3°N. Its data ends on land at about y 7 243 060 at x 700 to
-    740 km, and a little further south west of x 680 km. DescribeCoverage reaches y 7 300 250
-    (65.8°N), but southern Nordland inside it is 0.0: 25832/690_7290, the valley south of
-    Mosjøen, is 0.0 throughout. At 1 km, some outer islands off Trøndelag and Møre are missing
-    too.
-  - 25835: Finnmark, not Troms: 99% of Finnmark's land and 12% of Troms'. The western edge of
-    its data wanders between x 279 500 and 317 500. Tromsø and Lyngen are inside
-    DescribeCoverage, but 0.0.
-
-  So zones 32 and 35 answer 0.0 for land they lack, and nothing tells that from the sea. Where
-  their data ends is not published, and the edges are too irregular to mask, so hoyde does not
-  use them. A caller who wants zone 32 or 35 reprojects zone 33's heights.
-- **Its own grid is 1 m**, with cell edges on whole metres.
-- **It resamples to any grid it is asked for**: nearest neighbour (the default), bilinear or
-  bicubic. It reads the `interpolation` parameter (an unknown method is an exception), and an
-  answer with `interpolation=nearest neighbor` is byte for byte the answer without it. hoyde
-  sends it anyway, so that a change to the default cannot quietly change new patches. With
-  nearest neighbour a 10 m cell is one sample of the 1 m model, not an average of the cells
-  under it; an average would mean downloading the 1 m model, 100 times the data. The grid is
-  fixed only because hoyde always asks with edges on multiples of 10 m. Two overlapping
-  requests agree cell for cell where they overlap, whether they are shifted by 5 km or by one
-  cell (25833/160_6640, December 2026).
-- **The answer** to a GetCoverage for GeoTIFF is uncompressed float32 in 128 x 128 tiles, 4.2 MB
-  for a 10 km patch at 10 m. `ModelTiepoint` is the north-west corner of the bbox asked for,
-  `ModelPixelScale` the cell size, and the raster type PixelIsArea. No `GDAL_NODATA` tag has
-  been seen. The service also offers HDF, JPEG2000 and NetCDF.
-- **Speed:** a 10 km patch took 0.5 to 2.4 s (about ten measurements, December 2026).
-- **Size limit:** DescribeCoverage gives 3840 x 2160 px. An earlier note put it at 2048 px a
-  side, and found that the service times out on a large request before it ever refuses it.
-- **Failures** come back as HTTP 200 with an XML ServiceException
-  (`application/vnd.ogc.se_xml`), so the content type is checked.
-- **The bbox** must be plain numbers: the service rejects scientific notation.
-- **The sea is 0.0, not nodata**, a flat 0.0 with small noise on either side (down to -0.4 m
-  at Hvaler), so small negative heights at the coast are real answers, not errors. The model
-  also has holes on land, and those are answered as 0.0 too.
-- **Other countries** are heights in places, 0.0 in others: the data reaches across the
-  borders in blocks. Sweden at 350_6940 and 360_6940, and Russia at 1070_7750 and 1080_7750,
-  have heights throughout (10 m, December 2026). At 1 km, 771 patches off the Norway list have
-  data, about 61 000 km².
-- **Galdhøpiggen** (2469 m) is 2468.5 m at its highest: a 10 m cell is one sample, and need
-  not land on the summit.
-- **The whole country:** 5030 patches touch Norway (`tools/build_norway.py`, December 2026).
-  At 0.5 to 2.4 s and 4.2 MB a patch, that is 1 to 3.5 hours and 21 GB to download, and about
-  3 GB in the cache. DescribeCoverage's rectangle is about 20 000 patches; the Norway list
-  saves all but those that touch Norway.
-- **Other products, not used:**
-
-  - "DTM 10 Terrengmodell" is a ready-made 10 m export, in UTM 33 only, as zipped GeoTIFFs.
-    Geonorge's copy is no longer kept up to date; the current one is an export from
-    hoydedata.no, filled in from the 2013 edition where laser data is missing. It is made by a
-    different process, so its values need not match the WCS, and mixing it into the cache
-    would show seams.
-  - hoydedata.no also runs an ArcGIS ImageServer
-    (`hoydedata.no/arcgis/rest/services/DTM/ImageServer`). It is unexplored.
-
-- **Access** is open: no key, no registration. GetCapabilities gives `fees` free and
-  `accessConstraints` None, and Kartverket's terms of use say nothing about automated use: no
-  limit on requests, no rule on how a client names itself (December 2026). The answers carry
-  no rate-limit headers. The contact is hoydedata@kartverket.no.
-- **Licence:** CC BY 4.0; credit "© Kartverket".
-- **Prior art:** `elevatr` on PyPI lists Kartverket's 10 m model among its sources. It is
-  small, and not a candidate dependency.
+What is known about the service is in docs/service.md: read it before changing this module.
 """
 
 import io
@@ -96,7 +21,7 @@ logger = logging.getLogger("hoyde")
 URL = f"https://wcs.geonorge.no/skwms1/wcs.hoyde-dtm-nhm-{EPSG}"
 
 # So that the operator can tell who is asking before deciding to block it. It names hoyde only:
-# the service asks for no identification (see Access above).
+# the service asks for no identification (docs/service.md, Access).
 USER_AGENT = f"hoyde/{version('hoyde')} (+https://github.com/vegardkv/hoyde)"
 
 # A patch takes a second or two, but the service has slow days.
@@ -144,10 +69,13 @@ def fetch(patch: Patch) -> NDArray[np.float32]:
         "request": "GetCoverage",
         "coverage": f"nhm_dtm_topo_{EPSG}",
         "crs": f"EPSG:{EPSG}",
-        "bbox": f"{xmin:d},{ymin:d},{xmax:d},{ymax:d}",  # never scientific notation
+        # Plain numbers: the service rejects scientific notation.
+        "bbox": f"{xmin:d},{ymin:d},{xmax:d},{ymax:d}",
         "width": str(PATCH_CELLS),
         "height": str(PATCH_CELLS),
         "format": "GeoTIFF",
+        # The default, sent anyway, so that a change to the default cannot quietly change new
+        # patches.
         "interpolation": "nearest neighbor",
     }
     # One record per request, so that a caller can count downloads.
@@ -167,6 +95,8 @@ def _read_answer(patch: Patch, response: httpx.Response) -> NDArray[np.float32]:
     """The heights in an answer, after checking that it is the patch asked for."""
     if response.status_code != httpx.codes.OK:
         raise ServiceError(f"patch {patch}: HTTP {response.status_code}: {_excerpt(response)}")
+    # The service answers a failure with HTTP 200 and an XML ServiceException
+    # (application/vnd.ogc.se_xml), so the content type is what tells.
     content_type = response.headers.get("content-type", "").split(";")[0].strip()
     if content_type != "image/tiff":
         raise ServiceError(f"patch {patch}: answered {content_type!r}: {_excerpt(response)}")

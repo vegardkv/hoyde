@@ -1,20 +1,12 @@
 # The heights
 
-What the values from `heights()` mean.
-
-## Source
-
-Kartverket's national height model (Nasjonal høydemodell), as a terrain model: the ground,
-without trees or buildings. Kartverket serves it on a 1 m grid; hoyde asks for 10 m.
+What the values from `heights()` mean. Where they come from: [Kartverket's service](service.md).
 
 ## Coordinates
 
-Metres in ETRS89 / UTM zone 33 (EPSG:25833), for all of mainland Norway, not Svalbard.
-
-Kartverket also serves the model in zones 32 and 35, but each has data for only part of
-Norway: zone 32 stops at about 65.3°N, and zone 35 has Finnmark but not Troms. Elsewhere they
-answer 0.0, as if the land were sea. hoyde uses zone 33 only. To work in zone 32 or 35,
-reproject the heights.
+Metres in ETRS89 / UTM zone 33 (EPSG:25833). hoyde uses zone 33 only, since
+[it is the one zone with all of mainland Norway](service.md#where-each-zone-has-data). To work in
+zone 32 or 35, reproject the heights.
 
 ## The grid
 
@@ -41,9 +33,9 @@ for cell where they overlap.
 - holes in the model on land,
 - outside Norway, except along the border.
 
-Kartverket has heights for parts of the neighbouring countries. hoyde downloads only the 10 km
-patches that touch Norway ([Patches](cache.md#patches)), so across the border a bbox can show
-foreign heights up to the edge of a patch, and 0.0 beyond it.
+Across the border, a bbox can show foreign heights up to the edge of a patch, and 0.0 beyond it:
+[the service has heights there](service.md#other-countries), but hoyde downloads only the
+patches that touch Norway ([Patches](cache.md#patches)).
 
 The heights alone cannot tell these apart. To tell the sea from land, or Norway from Sweden, you
 need another dataset, such as Kartverket's kommune boundaries.

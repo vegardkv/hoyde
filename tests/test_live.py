@@ -38,7 +38,7 @@ def test_galdhopiggen(tmp_path) -> None:
     ],
 )
 def test_land_the_other_zones_lack_has_heights(x: int, y: int) -> None:
-    """Why hoyde asks zone 33's service alone; see `_wcs`. Both places are land throughout."""
+    """Why hoyde asks zone 33's service alone (docs/service.md). Both are land throughout."""
     values = heights(x - 1000, y - 1000, x + 1000, y + 1000).values
     assert values.min() > 10.0
     assert not np.isnan(values).any()
