@@ -7,6 +7,10 @@ argument-hint: "[commit | range | branch | path | repo]"
 Review the target with respect to architecture. Default target: the uncommitted
 diff (`HEAD` if clean); otherwise what the arguments name.
 
+Check scope first. hoyde has one purpose: easy download of Norwegian height
+data, with compact caching (AGENTS.md). Anything in the target that does not
+serve it is the first finding, and the change it calls for is removal.
+
 This package is young, and published on PyPI at 0.x. Its internals have no
 compatibility to keep: refactoring toward a cleaner structure is encouraged,
 and the old shape should simply go. The public API (what `hoyde/__init__.py`

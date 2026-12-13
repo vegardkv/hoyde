@@ -1,7 +1,9 @@
 # hoyde
 
+hoyde has one purpose: easy download of Norwegian height data, with compact caching.
+
 Ground heights for mainland Norway on a fixed 10 m grid, from Kartverket's national height
-model (Nasjonal høydemodell). Terrain only: no trees or buildings. Downloads are cached on disk.
+model (Nasjonal høydemodell). Terrain only: no trees or buildings.
 
 ## Install
 

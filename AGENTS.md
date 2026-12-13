@@ -4,6 +4,20 @@
 national height model, cached in 10 km patches. One public function,
 `heights()`. Published on PyPI.
 
+## Purpose
+
+hoyde has one purpose: easy download of Norwegian height data, with compact
+caching. Every feature must serve it.
+
+- Before implementing a feature, say how it serves the purpose. If it does
+  not, say so and why, and let the user decide before writing code. This
+  holds for what you would add unasked, too: options, helpers, conveniences.
+- A commit that adds a feature says in its body how it serves the purpose.
+- Out of scope: anything done with the heights once `heights()` returns them
+  (terrain analysis, plotting, export to other formats), and other countries.
+- In a review, check the target against the purpose first. Anything that
+  does not serve it is the most important finding.
+
 ## Rules
 
 - Everything goes through uv: `uv run pytest`, `uv run ruff check`,
