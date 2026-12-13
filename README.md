@@ -34,10 +34,9 @@ h.xmin, h.ymax  # (143000.0, 6855000.0): north-west corner
 - **Coordinates:** metres in ETRS89 / UTM zone 33 (EPSG:25833), for all of mainland Norway.
 - **Grid:** fixed, with 10 m cells (`hoyde.RESOLUTION_M`). The bbox is rounded outward to whole
   cells, and the rounded bounds are returned.
-- **Values:** float32 metres above sea level, rounded to 0.1 m. The sea, everything outside
-  Norway, and holes in the model are 0.0. NaN is nodata.
+- **Values:** float32 metres above sea level, rounded to 0.1 m.
 
-More on what the values mean: [docs/heights.md](https://github.com/vegardkv/hoyde/blob/main/docs/heights.md).
+What 0.0 and NaN mean, and more on the values: [docs/heights.md](https://github.com/vegardkv/hoyde/blob/main/docs/heights.md).
 
 ## Cache
 

@@ -2,9 +2,10 @@
 
 `norway.txt` lists, one name per line, the patches that touch Norway's territory: the kommuner,
 which reach one nautical mile beyond the baseline at sea. A patch not on the list is filled with
-0.0 without a request, which is what the service would have answered for the sea or another
-country. The list is built by `tools/build_norway.py` from Kartverket's data (CC BY 4.0,
-© Kartverket).
+0.0 without a request: it is sea or another country, and other countries are out of scope, even
+where the service has heights for them (see `_wcs`). So across the border, a call has the
+neighbour's heights up to the edge of a patch on the list, and 0.0 beyond it. The list is built
+by `tools/build_norway.py` from Kartverket's data (CC BY 4.0, © Kartverket).
 """
 
 from functools import cache

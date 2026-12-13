@@ -46,10 +46,13 @@ What is known about the service (the next person to touch it should read this fi
 - **Failures** come back as HTTP 200 with an XML ServiceException
   (`application/vnd.ogc.se_xml`), so the content type is checked.
 - **The bbox** must be plain numbers: the service rejects scientific notation.
-- **The sea and other countries are 0.0, not nodata.** The sea is a flat 0.0 with small noise
-  on either side (down to -0.4 m at Hvaler), so small negative heights at the coast are real
-  answers, not errors. The model also has holes on land, and those are answered as 0.0 too.
-  Telling the sea from Sweden needs another source, such as the kommune boundaries.
+- **The sea is 0.0, not nodata**, a flat 0.0 with small noise on either side (down to -0.4 m
+  at Hvaler), so small negative heights at the coast are real answers, not errors. The model
+  also has holes on land, and those are answered as 0.0 too.
+- **Other countries** are heights in places, 0.0 in others: the data reaches across the
+  borders in blocks. Sweden at 350_6940 and 360_6940, and Russia at 1070_7750 and 1080_7750,
+  have heights throughout (10 m, December 2026). At 1 km, 771 patches off the Norway list have
+  data, about 61 000 km².
 - **Galdhøpiggen** (2469 m) is 2468.5 m at its highest: a 10 m cell is one sample, and need
   not land on the summit.
 - **The whole country:** 5030 patches touch Norway (`tools/build_norway.py`, December 2026).

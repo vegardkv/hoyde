@@ -44,7 +44,7 @@ def heights(  # noqa: PLR0913 - the bbox as four numbers is a deliberate choice 
     """The heights of the ground in a bbox, on the fixed 10 m grid.
 
     The bbox is metres in ETRS89 / UTM zone 33 (EPSG:25833), and is rounded outward to whole
-    10 m cells. The sea, and every cell outside Norway, is 0.0.
+    10 m cells.
 
     With a `cache_path`, every patch downloaded is kept there and never downloaded again,
     unless it is older than `max_age`. Then it is downloaded again, and if that fails the old

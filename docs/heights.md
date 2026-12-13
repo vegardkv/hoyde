@@ -38,8 +38,12 @@ for cell where they overlap.
 0.0 is:
 
 - the sea,
-- everything outside Norway,
-- holes in the model on land.
+- holes in the model on land,
+- outside Norway, except along the border.
+
+Kartverket has heights for parts of the neighbouring countries. hoyde downloads only the 10 km
+patches that touch Norway ([Patches](cache.md#patches)), so across the border a bbox can show
+foreign heights up to the edge of a patch, and 0.0 beyond it.
 
 The heights alone cannot tell these apart. To tell the sea from land, or Norway from Sweden, you
 need another dataset, such as Kartverket's kommune boundaries.
