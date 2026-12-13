@@ -2,8 +2,8 @@
 
 hoyde has one purpose: easy download of Norwegian height data, with compact caching.
 
-Ground heights for mainland Norway on a fixed 10 m grid, from Kartverket's national height
-model (Nasjonal høydemodell). Terrain only: no trees or buildings.
+Ground heights for mainland Norway on a fixed 10 m grid in UTM zone 33, from Kartverket's
+national height model (Nasjonal høydemodell). Terrain only: no trees or buildings.
 
 ## Install
 
