@@ -92,6 +92,7 @@ repository. Nothing about your program or its users is sent.
 
 hoyde logs on the `hoyde` logger:
 
-- `DEBUG`: one record per download.
+- `DEBUG`: one record per request to Kartverket, logged as it is sent, so a request that
+  fails is counted too.
 - `WARNING`: an old patch used because downloading it again failed, or (on Windows) a patch
   that could not be replaced.
