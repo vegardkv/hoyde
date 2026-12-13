@@ -8,8 +8,9 @@ Review the target with respect to architecture. Default target: the uncommitted
 diff (`HEAD` if clean); otherwise what the arguments name.
 
 Check scope first. hoyde has one purpose: easy download of Norwegian height
-data, with compact caching (AGENTS.md). Anything in the target that does not
-serve it is the first finding, and the change it calls for is removal.
+data, with compact caching (AGENTS.md). Anything in the package that does not
+serve it is the first finding, and the change it calls for is removal. Code
+under `tools/` only needs to help develop hoyde.
 
 This package is young, and published on PyPI at 0.x. Its internals have no
 compatibility to keep: refactoring toward a cleaner structure is encouraged,

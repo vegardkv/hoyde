@@ -15,6 +15,11 @@ caching. Every feature must serve it.
 - A commit that adds a feature says in its body how it serves the purpose.
 - Out of scope: anything done with the heights once `heights()` returns them
   (terrain analysis, plotting, export to other formats), and other countries.
+- The purpose bounds the package: what ships to PyPI. `tools/` is for
+  developing hoyde, such as rebuilding the Norway lists or checking
+  downloads and the cache by hand. A tool may plot, map or use any dev
+  dependency, but it is not a way to ship a feature the package would not
+  have.
 - In a review, check the target against the purpose first. Anything that
   does not serve it is the most important finding.
 
