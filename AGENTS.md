@@ -51,6 +51,10 @@ caching. Every feature must serve it.
 ## Documentation
 
 - Write all documentation concise and direct.
+- One source of truth: each fact is written in one place; elsewhere, link to
+  it instead of restating it, since copies drift apart. README.md may sum up
+  what `docs/` explains, without the details and numbers that would have to
+  change with it.
 - README.md is for people: users first, developers second. No implementation
   details; those belong in the code.
 - Change README.md only when:
