@@ -1,7 +1,7 @@
 [project]
 name = "hoyde"
 version = "0.1.0"
-description = "Heights of mainland Norway on a 10 m grid, from Kartverket's national height model, cached"
+description = "Easy download of Norwegian height data, with compact caching"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
