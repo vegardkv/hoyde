@@ -25,6 +25,8 @@ caching. Every feature must serve it.
 
 ## Rules
 
+Keep each rule short, at the level of detail of the others.
+
 - Everything goes through uv: `uv run pytest`, `uv run ruff check`,
   `uv run ruff format`, `uv run ty check`. Never `pip install`; add a dependency
   with `uv add`.
@@ -33,14 +35,13 @@ caching. Every feature must serve it.
 - A runtime dependency's floor is the lowest version the tests pass with, not
   the latest that `uv add` writes. CI's `lowest` job runs the tests with them.
 - The public API is what `hoyde/__init__.py` exports; everything else is
-  private. A change to the public API, to what a call returns, or to the cache
-  format is a breaking change: it gets a line in CHANGELOG.md and a minor
-  version bump while the version is 0.x.
+  private.
 - A change to the encoding, the patch size, the grid or the source bumps the
   cache format version (`v1` in the cache's path).
-- Fail fast. A patch that cannot be downloaded raises `ServiceError`; never
-  fill in data to hide a failure. The one fallback is a stale patch whose
-  refetch failed.
+- Fail fast on what hoyde does not control: bad input, or a failed
+  download with nothing usable cached. Never fill in data to hide a failure.
+- hoyde owns its cache: it fixes what goes wrong there when it can, and
+  logs a warning.
 - The tests never touch the network, or a disk they did not write. The fake
   service is in `tests/conftest.py`; `uv run pytest -m live` asks the real one.
 - Reasons live in the code, beside what they explain. What is known about
