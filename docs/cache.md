@@ -35,8 +35,8 @@ Each patch is one file, named after its south-west corner in km:
 ```
 
 A patch is 0.4 to 0.9 MB, or a few KB if it is all sea. You can delete any patch file; it is
-downloaded again when it is needed. If a file is damaged, reading it raises an error that names
-it: delete it.
+downloaded again when it is needed. A damaged one is downloaded again too, and a warning is
+logged.
 
 `v1` is the cache format. If a later version of hoyde changes the format, it starts a new
 directory beside the old one and never reads the old one. Delete the old one by hand.
@@ -94,5 +94,5 @@ hoyde logs on the `hoyde` logger:
 
 - `DEBUG`: one record per request to Kartverket, logged as it is sent, so a request that
   fails is counted too.
-- `WARNING`: an old patch used because downloading it again failed, or (on Windows) a patch
-  that could not be replaced.
+- `WARNING`: a damaged patch, which is downloaded again; an old patch used because downloading
+  it again failed; or (on Windows) a patch that could not be replaced.

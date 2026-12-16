@@ -134,10 +134,20 @@ def test_a_failed_replace_of_an_existing_patch_keeps_the_old_one(
     assert [p.name for p in store.path(PATCH).parent.iterdir()] == ["160_6640.zlib"]
 
 
-def test_a_corrupt_patch_names_its_file(tmp_path) -> None:
+@pytest.mark.parametrize(
+    "data",
+    [
+        pytest.param(b"", id="empty"),
+        pytest.param(b"not zlib", id="not zlib"),
+        pytest.param(encode(np.zeros(SHAPE, np.float32))[:-10], id="truncated"),
+        pytest.param(zlib.compress(b"\0" * 10), id="wrong length"),
+    ],
+)
+def test_a_damaged_patch_reads_as_missing(tmp_path, caplog, data: bytes) -> None:
     store = DirectoryStore(tmp_path)
     store.path(PATCH).parent.mkdir(parents=True)
-    store.path(PATCH).write_bytes(b"not zlib")
-    with pytest.raises(zlib.error) as info:
-        store.read(PATCH)
-    assert str(store.path(PATCH)) in "".join(info.value.__notes__)
+    store.path(PATCH).write_bytes(data)
+    with caplog.at_level(logging.WARNING, logger="hoyde"):
+        assert store.read(PATCH) is None
+    assert str(store.path(PATCH)) in caplog.text
+    assert store.path(PATCH).read_bytes() == data  # not deleted

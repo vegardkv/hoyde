@@ -40,6 +40,10 @@ Writes are atomic: a patch is written to `.partial-<random>` in the same directo
 into place with `Path.replace` (`os.replace`), so a patch on disk is either whole or absent. A
 killed process leaves only a `.partial-*` file, which nothing reads. Two processes fetching the
 same patch both download it and the last rename wins; both wrote the same bytes.
+
+A patch damaged some other way, by a disk fault or a bad copy, reads as missing, with a warning,
+so it is downloaded again and replaced. It is not deleted on reading: another process may have
+replaced it with a whole one by then.
 """
 
 import logging
@@ -77,7 +81,7 @@ class Stored:
 
 class Store(Protocol):
     def read(self, patch: Patch) -> Stored | None:
-        """The patch, or None if it is not in the store."""
+        """The patch, or None if the store has no usable copy of it."""
         ...
 
     def write(self, patch: Patch, values: NDArray[np.float32]) -> None: ...
@@ -105,8 +109,8 @@ class DirectoryStore:
         try:
             values = decode(data)
         except (zlib.error, ValueError) as e:
-            e.add_note(f"in the cached patch {path}; delete it to download it again")
-            raise
+            logger.warning("cached patch %s is damaged; downloading it again: %s", path, e)
+            return None
         return Stored(values, datetime.fromtimestamp(mtime, UTC))
 
     def write(self, patch: Patch, values: NDArray[np.float32]) -> None:

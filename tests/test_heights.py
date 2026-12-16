@@ -150,6 +150,29 @@ def test_a_stale_patch_is_used_when_the_service_fails(
     assert "160_6640" in record.getMessage()
 
 
+def test_a_damaged_patch_is_downloaded_again(service: FakeService, tmp_path, caplog) -> None:
+    first = heights(X, Y, X + 100, Y + 100, cache_path=tmp_path)
+    (path,) = tmp_path.rglob("*.zlib")
+    path.write_bytes(path.read_bytes()[:-10])
+    with caplog.at_level(logging.WARNING, logger="hoyde"):
+        again = heights(X, Y, X + 100, Y + 100, cache_path=tmp_path)
+    assert len(service.requests) == 2
+    np.testing.assert_array_equal(again.values, first.values)
+    assert "160_6640" in caplog.text
+    # The download replaced the damaged patch.
+    heights(X, Y, X + 100, Y + 100, cache_path=tmp_path)
+    assert len(service.requests) == 2
+
+
+def test_a_damaged_patch_when_the_service_fails_raises(service: FakeService, tmp_path) -> None:
+    heights(X, Y, X + 10, Y + 10, cache_path=tmp_path)
+    (path,) = tmp_path.rglob("*.zlib")
+    path.write_bytes(b"")
+    service.answer = _service_down
+    with pytest.raises(ServiceError, match="HTTP 503"):
+        heights(X, Y, X + 10, Y + 10, cache_path=tmp_path, max_age=DAY)
+
+
 def test_a_missing_patch_when_the_service_fails_raises(service: FakeService, tmp_path) -> None:
     service.answer = _service_down
     with pytest.raises(ServiceError, match="HTTP 503"):

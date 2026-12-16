@@ -57,6 +57,8 @@ More on the cache, and how to fill one in advance: [docs/cache.md](https://githu
 - `hoyde.ServiceError`: a needed patch is not cached and cannot be downloaded. No retries.
 - `OSError`: a patch cannot be written to the cache.
 
+A damaged patch in the cache is not an error: it is downloaded again.
+
 ## Licence
 
 hoyde is MIT licensed.
